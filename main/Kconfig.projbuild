@@ -55,3 +55,13 @@ menu "ESP-SDR transport"
         default 44
 
 endmenu
+
+config ESP_SDR_TX
+    bool "ESP-SDR transmit mode"
+    depends on IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32C6
+    depends on ESP_PHY_ENABLE_CERT_TEST
+    depends on PARTITION_TABLE_CUSTOM
+    default n
+    help
+        Enable booting a separate transmit app using partitions.rx-tx.csv.
+        S3 supports native I/Q playback. C6 supports the PHY test carrier.

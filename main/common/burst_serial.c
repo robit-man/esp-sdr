@@ -185,6 +185,23 @@ static int64_t transfer_deadline(size_t size) {
     return esp_timer_get_time() + timeout;
 }
 
+bool burst_serial_receive(void *data, size_t size) {
+    uint8_t *out = data;
+    int64_t deadline = transfer_deadline(size);
+    while (size && esp_timer_get_time() < deadline) {
+        size_t chunk = size > 256 ? 256 : size;
+        int count = read_port(active_port, out, chunk);
+        if (count < 0) return false;
+        if (count == 0) {
+            vTaskDelay(1);
+            continue;
+        }
+        out += count;
+        size -= (size_t)count;
+    }
+    return size == 0;
+}
+
 /* S2 ROM CDC writes: 256 bytes per call queue several USB packets at once.
  * This doubles throughput over 64-byte writes; larger chunks gain nothing. */
 #define S2_USB_CHUNK 256

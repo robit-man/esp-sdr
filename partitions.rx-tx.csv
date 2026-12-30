@@ -1,0 +1,5 @@
+# Name, Type, SubType, Offset, Size, Flags
+nvs, data, nvs, 0x9000, 0x5000,
+otadata, data, ota, 0xe000, 0x2000,
+receiver, app, factory, 0x10000, 0xf0000,
+transmitter, app, ota_0, 0x100000, 0x100000,

@@ -5,9 +5,13 @@
 ### Try it yourself: [Project overview](https://espargos.net/espsdr/) · [Browser SDR viewer](https://espargos.net/espsdr/app/) · [Browser firmware installer](https://espargos.net/espsdr/app/flash.html)
 
 ESP-SDR turns the Wi-Fi/Bluetooth radio of an ordinary ESP32 board into a
-receive-only software-defined radio. The firmware captures raw I/Q samples from
+software-defined radio. The firmware captures raw I/Q samples from
 the chip's own receiver and sends them to your computer over USB or UART.
 No extra SDR hardware is needed.
+
+This standalone fork adds **40 and 80 MS/s raw I/Q playback on the ESP32-S3**
+and **carrier-tone transmission on the ESP32-C6**. The radio starts in receive
+mode and switches modes on request. See [Transmit setup and commands](docs/transmit.md).
 
 <br clear="all">
 
@@ -23,7 +27,8 @@ have been too much work.
 
 ## Quick start
 
-1. Flash the firmware from the [browser installer](https://espargos.net/espsdr/app/flash.html).
+1. For transmit support, [build and flash this fork](#build-and-flash). For
+   upstream receive firmware, use the [browser installer](https://espargos.net/espsdr/app/flash.html).
 2. Open the [browser viewer](https://espargos.net/espsdr/app/) and connect.
 
 For continuous streaming into Gqrx, GNU Radio and friends, use an ESP32-S31

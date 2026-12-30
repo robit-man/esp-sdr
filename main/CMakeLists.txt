@@ -8,6 +8,22 @@ if(NOT IDF_TARGET IN_LIST esp_sdr_supported_targets)
     message(FATAL_ERROR "No ESP-SDR RF backend for ${IDF_TARGET}. Supported targets: ${esp_sdr_supported_targets}")
 endif()
 
+idf_build_get_property(tx_image ESP_SDR_TX_IMAGE)
+if(tx_image)
+    set(tx_sources common/burst_tx_mode.c common/burst_serial.c common/burst_gpio.c common/burst_version.c)
+    set(tx_includes common)
+    if(IDF_TARGET STREQUAL "esp32s3")
+        list(APPEND tx_sources targets/esp32s3/iq_tx/iq_tx.c targets/esp32s3/iq_tx/backend_s3.c)
+        list(APPEND tx_includes targets/esp32s3/iq_tx)
+    endif()
+    idf_component_register(SRCS ${tx_sources} PRIV_INCLUDE_DIRS ${tx_includes}
+        REQUIRES app_update esp_driver_gpio esp_driver_uart esp_event esp_hw_support esp_phy
+                 esp_system esp_timer esp_wifi nvs_flash esp_driver_usb_serial_jtag)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE ESP_SDR_TX_IMAGE=1)
+    if(IDF_TARGET STREQUAL "esp32s3")
+        target_link_options(${COMPONENT_LIB} INTERFACE "-T${CMAKE_CURRENT_LIST_DIR}/targets/esp32s3/sram_guard.ld")
+    endif()
+else()
 option(SAMPLE_RATE_PROBE "Build volatile hardware sample-rate diagnostics (never package)" OFF)
 
 set(target_dir "targets/${IDF_TARGET}")
@@ -42,6 +58,10 @@ endif()
 if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32c3")
     list(APPEND sources "common/rx_gain_verify.c")
 endif()
+if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32c6")
+    # Component dependency discovery runs before Kconfig is loaded.
+    list(APPEND dependencies app_update esp_system)
+endif()
 if(IDF_TARGET STREQUAL "esp32s3")
     list(APPEND sources "common/ring_capture.c" "${target_dir}/s3_fft_rnd.S" "${target_dir}/s3_unpack.S" "${target_dir}/s3_core1.S" "${target_dir}/s3_firdot.S")
     # SPEC-mode FFT; pinned submodule, the component manager stays disabled.
@@ -65,10 +85,15 @@ if(IDF_TARGET STREQUAL "esp32c61" OR IDF_TARGET STREQUAL "esp32s31")
     list(APPEND sources "common/burst_gain_table.c")
 endif()
 
+if(CONFIG_ESP_SDR_TX)
+    list(APPEND sources "common/burst_tx_mode.c")
+endif()
+
 idf_component_register(SRCS "${receiver}" ${sources}
     LDFRAGMENTS ${fragments}
     PRIV_INCLUDE_DIRS "common" ${target_includes} "diagnostics"
     REQUIRES ${dependencies})
+endif()
 
 # Regenerate at build time (not only CMake configure time). The embedded record
 # is also the artifact exporter's source of revision and UTC build time.
@@ -81,6 +106,10 @@ add_custom_target(esp_sdr_build_version
     VERBATIM)
 add_dependencies(${COMPONENT_LIB} esp_sdr_build_version)
 target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+if(tx_image)
+    return()
+endif()
 
 # Keep the linker guard beside the backend whose SRAM aperture it protects.
 target_link_options(${COMPONENT_LIB} INTERFACE

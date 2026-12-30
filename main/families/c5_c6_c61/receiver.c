@@ -25,6 +25,7 @@
 #endif
 #include "chip.h"
 #include "burst_serial.h"
+#include "burst_tx_mode.h"
 #include "burst_gpio.h"
 #include "burst_version.h"
 #include "spectrum.h"
@@ -340,6 +341,9 @@ void app_main(void) {
 
 static void handle_command(char *line) {
     if (burst_version_command(line)) return;
+#if CONFIG_ESP_SDR_TX
+    if (burst_tx_rx_command(line)) return;
+#endif
     if (burst_gpio_command(line)) return;
 #ifdef RING_PROBE
     if (ring_probe_command(line)) return;
@@ -369,6 +373,9 @@ static void handle_command(char *line) {
             " ALPF CAPPHASE"
 #if CONFIG_ESP_SDR_UART_ENABLED
             " DUALSERIAL"
+#endif
+#if CONFIG_ESP_SDR_TX
+            " TXMODE TXCW"
 #endif
             "\n");
     }

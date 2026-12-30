@@ -21,6 +21,7 @@
 #include "burst_parse.h"
 #include "burst_phase.h"
 #include "burst_serial.h"
+#include "burst_tx_mode.h"
 #include "burst_gpio.h"
 #include "burst_version.h"
 #include "rx_recalibration.h"
@@ -466,6 +467,9 @@ static bool ring_command(const char *line) {
 
 static void handle_command(char *line) {
     if (burst_version_command(line)) return;
+#if CONFIG_ESP_SDR_TX
+    if (burst_tx_rx_command(line)) return;
+#endif
     if (burst_gpio_command(line)) return;
 #ifdef FILTER_REGISTER_PROBE
     if (filter_probe_command(line)) return;
@@ -485,7 +489,11 @@ static void handle_command(char *line) {
 #if CONFIG_ESP_SDR_UART_ENABLED
               "DUALSERIAL "
 #endif
-              "TUNEEXT RX40 RX16 LPFANA GAIN HWAGC IQ8 RING SPEC SPECN SPECCAPS SPECSTAT DCT CAPPHASE\n");
+              "TUNEEXT RX40 RX16 LPFANA GAIN HWAGC IQ8 RING SPEC SPECN SPECCAPS SPECSTAT DCT CAPPHASE"
+#if CONFIG_ESP_SDR_TX
+              " TXMODE TXIQ"
+#endif
+              "\n");
     } else if (sscanf(line, "BANDWIDTH %u %c", &n, &extra) == 1 &&
                (!n || (n >= RX_BANDWIDTH_MIN && n <= RX_BANDWIDTH_MAX))) {
         rx_filter = rx_bandwidth_dcap(n);
